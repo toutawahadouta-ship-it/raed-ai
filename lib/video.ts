@@ -241,7 +241,7 @@ export async function assembleVideo(opts: {
 }): Promise<Blob> {
   const mimeType = pickMimeType();
   if (!mimeType) {
-    return assembleVideoWithFFmpeg(opts);
+    throw new Error('المتصفح ده مش بيدعم تسجيل الفيديو. جرّب Chrome أو Edge.');
   }
   const { w, h } = ASPECTS[opts.aspect] || ASPECTS['9:16'];
   const gap = 0.25;
