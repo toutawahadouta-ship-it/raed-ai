@@ -90,16 +90,22 @@ async function googleTts(text) {
 const TTS_SERVICE = 'https://raed-tts.onrender.com';
 
 async function serviceTts(env, text, voice, rate, pitch) {
-  const url = (env && env.TTS_SERVICE_URL) || TTS_SERVICE;
-  const res = await fetch(url.replace(/\/$/, '') + '/tts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, voice, rate, pitch }),
-  });
-  if (!res.ok) throw new Error('service ' + res.status + ' ' + (await res.text()).slice(0, 120));
-  const buf = new Uint8Array(await res.arrayBuffer());
-  if (buf.length < 800) throw new Error('service returned ' + buf.length + ' bytes');
-  return buf;
+  const url = ((env && env.TTS_SERVICE_URL) || TTS_SERVICE).replace(/\/$/, '') + '/tts';
+  const body = JSON.stringify({ text, voice, rate, pitch });
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      if (!res.ok) throw new Error('service ' + res.status + ' ' + (await res.text()).slice(0, 120));
+      const buf = new Uint8Array(await res.arrayBuffer());
+      if (buf.length < 800) throw new Error('service returned ' + buf.length + ' bytes');
+      return buf;
+    } catch (e) {
+      lastError = e;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
+  throw lastError || new Error('service failed');
 }
 
 export async function onRequestPost({ request, env }) {

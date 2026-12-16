@@ -56,6 +56,10 @@ export default function Studio() {
   }, [project, ready]);
 
   useEffect(() => {
+    fetch('https://raed-tts.onrender.com/', { mode: 'cors' }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (!project.video) { setVideoUrl(null); return; }
     const url = URL.createObjectURL(project.video);
     setVideoUrl(url);
