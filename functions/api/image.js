@@ -1,6 +1,11 @@
 import { STYLE, json } from '../_shared.js';
 
 async function runModel(env, model, body) {
+  if (env.AI) {
+    const r = await env.AI.run(model, body);
+    if (r?.image) return { result: r };
+    throw new Error(model + ' empty');
+  }
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/ai/run/${model}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.CF_API_TOKEN}`, 'Content-Type': 'application/json' },
@@ -40,6 +45,10 @@ export async function onRequestPost({ request, env }) {
         form.append('prompt', scenePrompt);
         form.append('steps', '6');
         form.append('input_image', new Blob([bytes], { type }), 'reference.jpg');
+        if (env.AI) {
+          const kr = await env.AI.run('@cf/black-forest-labs/flux-2-klein-4b', form);
+          if (kr?.image) return json({ image: `data:image/jpeg;base64,${kr.image}` });
+        }
         const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-2-klein-4b`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${env.CF_API_TOKEN}` },

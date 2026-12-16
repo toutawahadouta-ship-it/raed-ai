@@ -1,6 +1,11 @@
 import { scriptPrompt, extractJson, localScript, json } from '../_shared.js';
 
 async function cfChat(env, messages, maxTokens) {
+  if (env.AI) {
+    const r = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages, max_tokens: maxTokens, temperature: 0.8 });
+    if (r?.response) return r.response;
+    throw new Error('ai empty');
+  }
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.CF_API_TOKEN}`, 'Content-Type': 'application/json' },
