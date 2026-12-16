@@ -93,7 +93,7 @@ async function serviceTts(env, text, voice, rate, pitch) {
   const url = ((env && env.TTS_SERVICE_URL) || TTS_SERVICE).replace(/\/$/, '') + '/tts';
   const body = JSON.stringify({ text, voice, rate, pitch });
   let lastError = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 4; attempt++) {
     try {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
       if (!res.ok) throw new Error('service ' + res.status + ' ' + (await res.text()).slice(0, 120));
@@ -102,7 +102,7 @@ async function serviceTts(env, text, voice, rate, pitch) {
       return buf;
     } catch (e) {
       lastError = e;
-      await new Promise((r) => setTimeout(r, 4000));
+      await new Promise((r) => setTimeout(r, 1000 * Math.pow(2, attempt)));
     }
   }
   throw lastError || new Error('service failed');
@@ -130,8 +130,7 @@ export async function onRequestPost({ request, env }) {
     } catch (e) {
       console.log('neural failed: ' + e.message);
       if (debug) return new Response(JSON.stringify({ neuralError: String(e && e.message || e).slice(0, 300), firstError, voiceName }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-      const audio = await googleTts(clean.slice(0, 900));
-      return new Response(audio, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', 'X-TTS-Engine': 'google' } });
+      return new Response(JSON.stringify({ error: 'الصوت المصري مش راضي يطلع دلوقتي، جرّب تاني بعد لحظة' }), { status: 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
   } catch (e) {
     return new Response(JSON.stringify({ error: 'الصوت مش راضي يطلع: ' + e.message }), { status: 500, headers: { 'Content-Type': 'application/json' } });

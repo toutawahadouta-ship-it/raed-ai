@@ -92,12 +92,12 @@ const server = (await import('node:http')).createServer(async (req, res) => {
     const pitchVal = voice === 'child' ? 45 : voice === 'narrator' ? -12 : Number(pitch) || 0;
     let audio = null;
     let lastErr = null;
-    for (let attempt = 0; attempt < 4 && !audio; attempt++) {
+    for (let attempt = 0; attempt < 5 && !audio; attempt++) {
       try {
         audio = await queue(() => synthesize(clean, voiceName, rateVal, pitchVal));
       } catch (e) {
         lastErr = e;
-        await new Promise((r) => setTimeout(r, 600 + attempt * 700));
+        await new Promise((r) => setTimeout(r, 1000 * Math.pow(2, attempt)));
       }
     }
     if (!audio) throw lastErr || new Error('synthesis failed');

@@ -154,11 +154,19 @@ export default function Studio() {
       const next = scenes.slice();
       for (let i = 0; i < next.length; i++) {
         setVideoStage(`بسجل صوت مشهد ${i + 1} من ${next.length}`);
-        const res = await fetch('/api/tts', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: next[i].voiceover, voice: project.voice, rate: project.rate, pitch: project.pitch }),
-        });
-        if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'الصوت مش راضي يطلع'); }
+        if (i > 0) await new Promise((r) => setTimeout(r, 1500));
+        let res: Response | null = null;
+        let lastError = '';
+        for (let attempt = 0; attempt < 3 && !res; attempt++) {
+          if (attempt > 0) await new Promise((r) => setTimeout(r, attempt * 3000));
+          const r = await fetch('/api/tts', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: next[i].voiceover, voice: project.voice, rate: project.rate, pitch: project.pitch }),
+          });
+          if (r.ok) { res = r; break; }
+          lastError = (await r.json().catch(() => ({}))).error || 'الصوت مش راضي يطلع';
+        }
+        if (!res) throw new Error(`المشهد ${i + 1}: ${lastError}`);
         const blob = await res.blob();
         next[i] = { ...next[i], audio: blob, audioDuration: await audioDuration(blob) };
         setProject((prev) => ({ ...prev, scenes: next.slice() }));
