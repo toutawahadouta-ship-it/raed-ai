@@ -54,6 +54,13 @@ function synthesize(text, voice, rate, pitch) {
   });
 }
 
+let chain = Promise.resolve();
+function queue(task) {
+  const run = chain.then(task, task);
+  chain = run.catch(() => {});
+  return run;
+}
+
 const VOICES = {
   male: 'ar-EG-ShakirNeural',
   female: 'ar-EG-SalmaNeural',
@@ -81,7 +88,19 @@ const server = (await import('node:http')).createServer(async (req, res) => {
     const clean = String(text).trim().slice(0, 900);
     if (!clean) throw new Error('empty text');
     const voiceName = VOICES[voice] || VOICES.male;
-    const audio = await synthesize(clean, voiceName, Math.max(-40, Math.min(60, Number(rate) || 0)), voice === 'child' ? 45 : voice === 'narrator' ? -12 : Number(pitch) || 0);
+    const rateVal = Math.max(-40, Math.min(60, Number(rate) || 0));
+    const pitchVal = voice === 'child' ? 45 : voice === 'narrator' ? -12 : Number(pitch) || 0;
+    let audio = null;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 4 && !audio; attempt++) {
+      try {
+        audio = await queue(() => synthesize(clean, voiceName, rateVal, pitchVal));
+      } catch (e) {
+        lastErr = e;
+        await new Promise((r) => setTimeout(r, 600 + attempt * 700));
+      }
+    }
+    if (!audio) throw lastErr || new Error('synthesis failed');
     res.writeHead(200, { ...cors, 'Content-Type': 'audio/mpeg', 'Content-Length': audio.length, 'X-TTS-Engine': 'neural-' + voiceName, 'Cache-Control': 'no-store' });
     res.end(audio);
   } catch (e) {
