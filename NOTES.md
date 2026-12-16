@@ -63,3 +63,14 @@ Cloudflare account id 84f850bd59ed88fc5c26c6ee151898a1, Workers AI free tier.
   Cloudflare scratch token with screenshot-driven clicks.
 - Also still pending: face-consistency regeneration + MP4 from that set; browser WS to Microsoft TTS
   is blocked (Origin), so on a Workers host the voice would need a Worker WS proxy.
+
+## 2026-12-16 late (verified on the live site)
+- Live: https://raed-ai-cwo.pages.dev (Cloudflare Pages, project raed-ai, GitHub toutawahadouta-ship-it/raed-ai)
+- Deploy blocker fixed: ffmpeg/esm/ffmpeg-core.wasm is 30.7 MiB > Pages 25 MiB file cap. Removed public/ffmpeg entirely (wasm path unused). out/ now 4 MB.
+- Workers AI binding named "AI" added in Pages project settings; functions prefer env.AI, REST fallback kept. /api/image 200 in prod (char ~1s, scene-with-reference ~2.6s).
+- UI e2e verified: script 4 scenes -> images 5 in 12s -> MP4 720x1280 h264 66.9s 12.6 MB with correct RTL subtitles -> /videos lists project with افتح/نزّل/امسح.
+- App only restores a project when the URL has ?open=<id>. Testing without that shows an empty project and the image button is disabled.
+- Face consistency: same man in all scenes. One clothes miss (apron brown -> dark red in scene 3).
+- Voice NOT fixed: edge-tts inside a Pages Function connects, gets turn.start for ar-EG-ShakirNeural, then the socket closes with 0 audio bytes. Tried ISO timestamps, xml:lang ar-EG, 150ms delay, 15s timeout. Works from Node locally. Fallback serves Google formal Arabic and the UI shows "المحرك: google".
+- Debug switch: POST /api/tts with {"debug":true} returns the neural error instead of audio.
+- Helpers: e2e.mjs (steps script|images|video|videos-page, PID env), /tmp/push2.py (blobs->tree->commit->ref), /tmp/gh.key.

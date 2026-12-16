@@ -1,0 +1,12 @@
+{
+  "name": "raed-tts",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.23.3"
+  }
+}
