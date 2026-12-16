@@ -87,7 +87,22 @@ async function googleTts(text) {
   return out;
 }
 
-export async function onRequestPost({ request }) {
+const TTS_SERVICE = 'https://raed-tts.onrender.com';
+
+async function serviceTts(env, text, voice, rate, pitch) {
+  const url = (env && env.TTS_SERVICE_URL) || TTS_SERVICE;
+  const res = await fetch(url.replace(/\/$/, '') + '/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, voice, rate, pitch }),
+  });
+  if (!res.ok) throw new Error('service ' + res.status + ' ' + (await res.text()).slice(0, 120));
+  const buf = new Uint8Array(await res.arrayBuffer());
+  if (buf.length < 800) throw new Error('service returned ' + buf.length + ' bytes');
+  return buf;
+}
+
+export async function onRequestPost({ request, env }) {
   try {
     const { text, voice, rate = 0, pitch = 0, debug = false } = await request.json();
     const clean = String(text || '').trim();
@@ -95,12 +110,20 @@ export async function onRequestPost({ request }) {
     const voiceName = VOICES[voice] || VOICES.male;
     const edgeRate = Math.max(-40, Math.min(60, Number(rate) || 0));
     const edgePitch = voice === 'child' ? 45 : voice === 'narrator' ? -12 : Number(pitch) || 0;
+    let firstError = '';
+    try {
+      const audio = await serviceTts(env, clean.slice(0, 900), voice, edgeRate, edgePitch);
+      return new Response(audio, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', 'X-TTS-Engine': 'neural-' + voiceName } });
+    } catch (e) {
+      firstError = 'service: ' + String(e && e.message || e).slice(0, 200);
+      console.log('tts service failed: ' + firstError);
+    }
     try {
       const audio = await neuralTts(clean.slice(0, 900), voiceName, edgeRate, edgePitch);
       return new Response(audio, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', 'X-TTS-Engine': 'neural-' + voiceName } });
     } catch (e) {
       console.log('neural failed: ' + e.message);
-      if (debug) return new Response(JSON.stringify({ neuralError: String(e && e.message || e).slice(0, 400), voiceName }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      if (debug) return new Response(JSON.stringify({ neuralError: String(e && e.message || e).slice(0, 300), firstError, voiceName }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       const audio = await googleTts(clean.slice(0, 900));
       return new Response(audio, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', 'X-TTS-Engine': 'google' } });
     }
