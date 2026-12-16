@@ -84,7 +84,7 @@ async function googleTts(text) {
 
 export async function onRequestPost({ request }) {
   try {
-    const { text, voice, rate = 0, pitch = 0 } = await request.json();
+    const { text, voice, rate = 0, pitch = 0, debug = false } = await request.json();
     const clean = String(text || '').trim();
     if (!clean) return new Response(JSON.stringify({ error: 'مفيش كلام يتقال' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
     const voiceName = VOICES[voice] || VOICES.male;
@@ -95,6 +95,7 @@ export async function onRequestPost({ request }) {
       return new Response(audio, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', 'X-TTS-Engine': 'neural-' + voiceName } });
     } catch (e) {
       console.log('neural failed: ' + e.message);
+      if (debug) return new Response(JSON.stringify({ neuralError: String(e && e.message || e).slice(0, 400), voiceName }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       const audio = await googleTts(clean.slice(0, 900));
       return new Response(audio, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', 'X-TTS-Engine': 'google' } });
     }

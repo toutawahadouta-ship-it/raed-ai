@@ -35,6 +35,7 @@ export async function onRequestPost({ request, env }) {
     }
     const scenePrompt = [
       'Keep the exact same person as the reference image: identical face, identical hair, identical skin tone, identical clothes.',
+      'Person (must match the reference exactly, same outfit): ' + (body.character || ''),
       'Scene: ' + (body.scenePrompt || ''),
       'cinematic composition, ' + style,
     ].join(' ');

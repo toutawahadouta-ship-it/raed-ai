@@ -2,13 +2,13 @@ import puppeteer from 'puppeteer-core';
 
 const step = process.argv[2] || 'all';
 const openId = process.argv[3] || '';
-const base = 'http://localhost:3100';
+const base = process.env.BASE || 'http://localhost:3100';
 const out = (o) => console.log('RESULT ' + JSON.stringify(o));
 
 const browser = await puppeteer.launch({
   executablePath: '/usr/bin/google-chrome',
   headless: 'new',
-  userDataDir: '/tmp/chrome-raed',
+  userDataDir: process.env.UDD || '/tmp/chrome-raed',
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream'],
 });
 const page = await browser.newPage();
