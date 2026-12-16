@@ -1,0 +1,31 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', headless:'new', args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'], userDataDir:'/tmp/chrome-t8' });
+const p = await b.newPage();
+await p.goto('http://localhost:3100/', {waitUntil:'domcontentloaded'});
+const r = await p.evaluate(async () => {
+  const canvas = document.createElement('canvas'); canvas.width=720; canvas.height=1280;
+  const ctx = canvas.getContext('2d');
+  const stream = canvas.captureStream(30);
+  const ac = new AudioContext();
+  const dest = ac.createMediaStreamDestination();
+  const osc = ac.createOscillator(); const g = ac.createGain(); g.gain.value = 0.05; osc.connect(g); g.connect(dest); osc.start();
+  dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  const rec = new MediaRecorder(stream, { mimeType: 'video/mp4', videoBitsPerSecond: 3000000 });
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  const t0 = performance.now();
+  const done = new Promise((res) => { rec.onstop = res; });
+  rec.start(200);
+  await new Promise((resolve) => { let i=0; function frame(){ ctx.fillStyle=`hsl(${i*3},60%,45%)`; ctx.fillRect(0,0,720,1280); ctx.fillStyle='#fff'; ctx.font='700 60px Cairo'; ctx.textAlign='center'; ctx.direction='rtl'; ctx.fillText('اختبار الفيديو', 360, 640); i++; if (performance.now()-t0 < 3000) requestAnimationFrame(frame); else resolve(); } requestAnimationFrame(frame); });
+  rec.stop(); await done; osc.stop();
+  const blob = new Blob(chunks, { type: 'video/mp4' });
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const head = String.fromCharCode(...bytes.slice(4,12));
+  // verify it plays
+  const url = URL.createObjectURL(blob);
+  const v = document.createElement('video'); v.src = url; v.muted = true;
+  const meta = await new Promise((res) => { v.onloadedmetadata = () => res({ dur: v.duration, w: v.videoWidth, h: v.videoHeight }); v.onerror = () => res({ err: 'load error' }); setTimeout(()=>res({err:'timeout'}), 8000); });
+  return { mime: rec.mimeType, size: bytes.length, head, ms: Math.round(performance.now()-t0), meta };
+});
+console.log('RESULT', JSON.stringify(r));
+await b.close();
