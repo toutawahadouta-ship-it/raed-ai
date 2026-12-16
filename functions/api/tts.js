@@ -27,7 +27,7 @@ async function neuralTts(text, voice, rate, pitch) {
   const chunks = [];
   const notes = [];
   const finished = new Promise((resolve) => {
-    const timer = setTimeout(() => resolve('timeout'), 9000);
+    const timer = setTimeout(() => resolve('timeout'), 15000);
     ws.addEventListener('message', (event) => {
       const data = event.data;
       if (typeof data === 'string') {
@@ -49,6 +49,7 @@ async function neuralTts(text, voice, rate, pitch) {
   const now = new Date().toISOString();
   ws.send(`X-Timestamp:${now}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n` +
     '{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}\r\n');
+  await new Promise((r) => setTimeout(r, 150));
   const rateStr = `${rate >= 0 ? '+' : ''}${Math.round(rate)}%`;
   const pitchStr = `${pitch >= 0 ? '+' : ''}${Math.round(pitch)}Hz`;
   const lang = voice.split('-').slice(0, 2).join('-');
