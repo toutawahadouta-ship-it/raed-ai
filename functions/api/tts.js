@@ -31,11 +31,12 @@ async function neuralTts(text, voice, rate, pitch) {
     ws.addEventListener('message', (event) => {
       const data = event.data;
       if (typeof data === 'string') {
-        notes.push(data.replace(/\s+/g, ' ').slice(0, 120));
+        notes.push('txt:' + data.replace(/\s+/g, ' ').slice(0, 400));
         if (data.includes('Path:turn.end')) { clearTimeout(timer); resolve('done'); }
         return;
       }
       const buf = new Uint8Array(data);
+      if (notes.length < 12) notes.push('bin:' + buf.length + ':' + Object.prototype.toString.call(data));
       if (buf.length > 2) {
         const headerLen = (buf[0] << 8) | buf[1];
         const header = new TextDecoder().decode(buf.subarray(2, 2 + headerLen));
