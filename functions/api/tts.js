@@ -25,11 +25,13 @@ async function neuralTts(text, voice, rate, pitch) {
   if (!ws) throw new Error('no websocket upgrade: ' + res.status);
   ws.accept();
   const chunks = [];
+  const notes = [];
   const finished = new Promise((resolve) => {
     const timer = setTimeout(() => resolve('timeout'), 9000);
     ws.addEventListener('message', (event) => {
       const data = event.data;
       if (typeof data === 'string') {
+        notes.push(data.replace(/\s+/g, ' ').slice(0, 120));
         if (data.includes('Path:turn.end')) { clearTimeout(timer); resolve('done'); }
         return;
       }
@@ -43,17 +45,18 @@ async function neuralTts(text, voice, rate, pitch) {
     ws.addEventListener('close', () => { clearTimeout(timer); resolve('closed'); });
     ws.addEventListener('error', () => { clearTimeout(timer); resolve('error'); });
   });
-  const now = new Date().toString();
+  const now = new Date().toISOString();
   ws.send(`X-Timestamp:${now}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n` +
     '{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}\r\n');
   const rateStr = `${rate >= 0 ? '+' : ''}${Math.round(rate)}%`;
   const pitchStr = `${pitch >= 0 ? '+' : ''}${Math.round(pitch)}Hz`;
-  const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'><voice name='${voice}'><prosody pitch='${pitchStr}' rate='${rateStr}' volume='+0%'>${escapeXml(text)}</prosody></voice></speak>`;
-  ws.send(`X-RequestId:${crypto.randomUUID().replace(/-/g, '')}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${now}Z\r\nPath:ssml\r\n\r\n${ssml}`);
+  const lang = voice.split('-').slice(0, 2).join('-');
+  const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${lang}'><voice name='${voice}'><prosody pitch='${pitchStr}' rate='${rateStr}' volume='+0%'>${escapeXml(text)}</prosody></voice></speak>`;
+  ws.send(`X-RequestId:${crypto.randomUUID().replace(/-/g, '')}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${now}\r\nPath:ssml\r\n\r\n${ssml}`);
   const outcome = await finished;
   try { ws.close(); } catch {}
   const total = chunks.reduce((sum, c) => sum + c.length, 0);
-  if (total < 800) throw new Error('neural tts produced ' + total + ' bytes (' + outcome + ')');
+  if (total < 800) throw new Error('neural tts produced ' + total + ' bytes (' + outcome + ') notes=' + JSON.stringify(notes.slice(0, 4)));
   const out = new Uint8Array(total);
   let offset = 0;
   for (const c of chunks) { out.set(c, offset); offset += c.length; }
