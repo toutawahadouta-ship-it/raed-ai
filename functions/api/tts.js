@@ -93,7 +93,7 @@ async function serviceTts(env, text, voice, rate, pitch) {
   const url = ((env && env.TTS_SERVICE_URL) || TTS_SERVICE).replace(/\/$/, '') + '/tts';
   const body = JSON.stringify({ text, voice, rate, pitch });
   let lastError = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
       if (!res.ok) throw new Error('service ' + res.status + ' ' + (await res.text()).slice(0, 120));
@@ -102,7 +102,7 @@ async function serviceTts(env, text, voice, rate, pitch) {
       return buf;
     } catch (e) {
       lastError = e;
-      await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => setTimeout(r, 4000));
     }
   }
   throw lastError || new Error('service failed');
