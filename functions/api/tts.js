@@ -31,7 +31,7 @@ async function neuralTts(text, voice, rate, pitch) {
     ws.addEventListener('message', (event) => {
       const data = event.data;
       if (typeof data === 'string') {
-        notes.push('txt:' + data.replace(/\s+/g, ' ').slice(0, 400));
+        notes.push('txt:' + data.replace(/\s+/g, ' ').slice(0, 1200));
         if (data.includes('Path:turn.end')) { clearTimeout(timer); resolve('done'); }
         return;
       }
@@ -57,7 +57,7 @@ async function neuralTts(text, voice, rate, pitch) {
   const outcome = await finished;
   try { ws.close(); } catch {}
   const total = chunks.reduce((sum, c) => sum + c.length, 0);
-  if (total < 800) throw new Error('neural tts produced ' + total + ' bytes (' + outcome + ') notes=' + JSON.stringify(notes.slice(0, 4)));
+  if (total < 800) throw new Error('neural tts produced ' + total + ' bytes (' + outcome + ') notes=' + JSON.stringify(notes.slice(0, 6)));
   const out = new Uint8Array(total);
   let offset = 0;
   for (const c of chunks) { out.set(c, offset); offset += c.length; }
